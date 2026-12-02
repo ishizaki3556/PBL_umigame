@@ -1,46 +1,87 @@
+
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 
-type Message = {
-    type: "question" | "answer";
-    text: string;
+type HistoryItem = {
+    question: string;
+    answer: string;
 };
 
+const problemId = "problem001";
+
 export default function GamePage() {
+    const [title, setTitle] = useState("");
+    const [problem, setProblem] = useState("");
     const [question, setQuestion] = useState("");
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
+    const [history, setHistory] = useState<HistoryItem[]>([]);
+
+    const [loadingProblem, setLoadingProblem] = useState(true);
+    const [loadingQuestion, setLoadingQuestion] = useState(false);
     const [error, setError] = useState("");
 
-    async function askQuestion() {
+    // 問題を読み込む
+    useEffect(() => {
+        async function loadProblem() {
+            try {
+                setLoadingProblem(true);
+                setError("");
+
+                const response = await fetch(
+                    `/api/problems/${encodeURIComponent(problemId)}`,
+                    { cache: "no-store" }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.detail ||
+                            data.error ||
+                            "問題の読み込みに失敗しました。"
+                    );
+                }
+
+                setTitle(data.title);
+                setProblem(data.question);
+            } catch (caughtError) {
+                console.error("問題読み込みエラー:", caughtError);
+
+                setError(
+                    caughtError instanceof Error
+                        ? caughtError.message
+                        : "問題の読み込みに失敗しました。"
+                );
+            } finally {
+                setLoadingProblem(false);
+            }
+        }
+
+        loadProblem();
+    }, []);
+
+    // 質問を送信する
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
         const trimmedQuestion = question.trim();
 
-        if (!trimmedQuestion || isLoading) {
+        if (!trimmedQuestion || loadingQuestion || loadingProblem) {
             return;
         }
 
-        setError("");
-        setIsLoading(true);
-
-        setMessages((currentMessages) => [
-            ...currentMessages,
-            {
-                type: "question",
-                text: trimmedQuestion,
-            },
-        ]);
-
-        setQuestion("");
-
         try {
+            setLoadingQuestion(true);
+            setError("");
+
             const response = await fetch("/api/ask", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
+                    problemId,
                     question: trimmedQuestion,
                 }),
             });
@@ -48,133 +89,164 @@ export default function GamePage() {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || "回答の取得に失敗しました。");
+                throw new Error(
+                    data.error || "AIとの通信に失敗しました。"
+                );
             }
 
-            setMessages((currentMessages) => [
-                ...currentMessages,
+            setHistory((currentHistory) => [
+                ...currentHistory,
                 {
-                    type: "answer",
-                    text: data.answer,
+                    question: trimmedQuestion,
+                    answer: data.answer,
                 },
             ]);
-        } catch (requestError) {
-            const message =
-                requestError instanceof Error
-                    ? requestError.message
-                    : "回答の取得に失敗しました。";
 
-            setError(message);
+            setQuestion("");
+        } catch (caughtError) {
+            console.error("質問処理エラー:", caughtError);
+
+            setError(
+                caughtError instanceof Error
+                    ? caughtError.message
+                    : "AIとの通信に失敗しました。"
+            );
         } finally {
-            setIsLoading(false);
+            setLoadingQuestion(false);
         }
     }
 
     return (
-        <main className="min-h-screen bg-slate-100 px-4 py-8">
-            <div className="mx-auto max-w-3xl">
-                <header className="mb-6 flex items-center justify-between">
+        <main className="page">
+            <section className="game-container">
+                <header className="header">
                     <div>
-                        <p className="text-sm font-semibold tracking-widest text-teal-600">
-                            TURTLE DISCUSSION
+                        <p className="eyebrow">YES / NO MYSTERY</p>
+                        <h1>TURTLE DISCUSSION</h1>
+                        <p className="subtitle">
+                            AIゲームマスターに質問して、謎を解き明かそう
                         </p>
-
-                        <h1 className="text-3xl font-bold text-slate-900">
-                            ウミガメのスープ
-                        </h1>
                     </div>
 
-                    <Link
-                        href="/"
-                        className="rounded-full bg-white px-4 py-2 text-sm text-slate-600 shadow"
-                    >
-                        トップへ
-                    </Link>
                 </header>
 
-                <section className="rounded-3xl bg-white p-6 shadow-lg">
-                    <div className="mb-6 rounded-2xl bg-teal-50 p-5">
-                        <h2 className="mb-2 text-xl font-bold text-slate-900">
-                            問題文
-                        </h2>
-
-                        <p className="leading-7 text-slate-700">
-                            ある男がレストランでウミガメのスープを注文しました。
-                            一口飲んだ男は、店員にお金を払い、店を出たあと自殺しました。
-                            なぜでしょうか？
-                        </p>
+                {/* 問題文 */}
+                <section className="problem-card">
+                    <div className="section-heading">
+                        <span className="section-number">01</span>
+                        <h2>{loadingProblem ? "読み込み中..." : title}</h2>
                     </div>
 
-                    <div className="mb-6 space-y-3">
-                        {messages.length === 0 && !isLoading ? (
-                            <p className="text-center text-sm text-slate-400">
-                                問題文について質問してください
-                            </p>
-                        ) : (
-                            messages.map((message, index) => (
-                                <div
-                                    key={`${message.type}-${index}`}
-                                    className={
-                                        message.type === "question"
-                                            ? "ml-8 rounded-xl bg-slate-100 p-4 text-slate-700"
-                                            : "mr-8 rounded-xl bg-teal-50 p-4 text-slate-700"
-                                    }
-                                >
-                                    <p className="mb-1 text-xs font-bold text-slate-400">
-                                        {message.type === "question" ? "あなたの質問" : "ゲームマスター"}
-                                    </p>
-
-                                    <p className="leading-7">{message.text}</p>
-                                </div>
-                            ))
-                        )}
-
-                        {isLoading && (
-                            <div className="mr-8 rounded-xl bg-teal-50 p-4 text-slate-500">
-                                ゲームマスターが考えています…
-                            </div>
-                        )}
-                    </div>
-
-                    {error && (
-                        <div className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">
-                            {error}
-                        </div>
-                    )}
-
-                    <div className="flex flex-col gap-3 sm:flex-row">
-                        <input
-                            value={question}
-                            onChange={(event) => setQuestion(event.target.value)}
-                            onKeyDown={(event) => {
-                                if (event.key === "Enter") {
-                                    askQuestion();
-                                }
-                            }}
-                            disabled={isLoading}
-                            placeholder="例：男はスープを飲んだことがありますか？"
-                            className="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-teal-500 disabled:bg-slate-100"
-                        />
-
-                        <button
-                            onClick={askQuestion}
-                            disabled={isLoading || !question.trim()}
-                            className="rounded-xl bg-teal-600 px-6 py-3 font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-                        >
-                            {isLoading ? "送信中…" : "質問する"}
-                        </button>
-                    </div>
-
-                    <div className="mt-6 text-center">
-                        <Link
-                            href="/result"
-                            className="text-sm font-semibold text-teal-700 underline"
-                        >
-                            結果画面へ進む
-                        </Link>
+                    <div className="problem-text">
+                        {loadingProblem
+                            ? "問題を読み込んでいます..."
+                            : problem}
                     </div>
                 </section>
-            </div>
+
+                {/* 質問入力 */}
+                <section className="question-card">
+                    <div className="section-heading">
+                        <span className="section-number">02</span>
+                        <h2>質問する</h2>
+                    </div>
+
+                    <form onSubmit={handleSubmit}>
+                        <div className="question-row">
+                            <input
+                                className="question-input"
+                                type="text"
+                                value={question}
+                                onChange={(event) =>
+                                    setQuestion(event.target.value)
+                                }
+                                placeholder="質問を入力してください"
+                                disabled={loadingProblem || loadingQuestion}
+                            />
+
+                            <button
+                                className="ask-button"
+                                type="submit"
+                                disabled={
+                                    loadingProblem ||
+                                    loadingQuestion ||
+                                    !question.trim()
+                                }
+                            >
+                                {loadingQuestion ? "確認中..." : "質問する"}
+                            </button>
+                        </div>
+                    </form>
+
+                    {error && (
+                        <p className="error-message">{error}</p>
+                    )}
+
+                    <div className="answer-guide">
+                        回答：
+                        <span className="guide-item yes">はい</span>
+                        <span className="guide-item no">いいえ</span>
+                        <span className="guide-item other">
+                            関係ありません
+                        </span>
+                    </div>
+                </section>
+
+                {/* 質問履歴 */}
+                <section className="history-card">
+                    <div className="section-heading history-heading">
+                        <div className="heading-title">
+                            <span className="section-number">03</span>
+                            <h2>質問履歴</h2>
+                        </div>
+
+                        <span className="question-count">
+                            {history.length} QUESTIONS
+                        </span>
+                    </div>
+
+                    {history.length === 0 ? (
+                        <div className="empty-history">
+                            <div className="empty-icon">?</div>
+                            <p>まだ質問がありません</p>
+                            <span>問題について質問してみましょう</span>
+                        </div>
+                    ) : (
+                        <div className="history-list">
+                            {history.map((item, index) => (
+                                <div
+                                    className="history-item"
+                                    key={`${item.question}-${index}`}
+                                >
+                                    <div className="history-index">
+                                        {String(index + 1).padStart(2, "0")}
+                                    </div>
+
+                                    <div className="history-content">
+                                        <p className="history-question">
+                                            {item.question}
+                                        </p>
+                                        <p className="history-answer">
+                                            {item.answer}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                {/* 画面遷移 */}
+                <div className="action-area">
+                    <Link href="/" className="secondary-button">
+                        トップへ戻る
+                    </Link>
+
+                    <Link href="/result" className="show-answer-button">
+                        結果画面へ進む
+                    </Link>
+                </div>
+            </section>
         </main>
     );
 }

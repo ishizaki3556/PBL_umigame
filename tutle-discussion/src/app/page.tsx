@@ -1,325 +1,157 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
-
-type HistoryItem = {
-    question: string;
-    answer: string;
-};
-
-const problemId = "problem001";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
-    const [title, setTitle] = useState("");
-    const [problem, setProblem] = useState("");
-    const [question, setQuestion] = useState("");
-    const [history, setHistory] = useState<HistoryItem[]>([]);
-    const [answer, setAnswer] = useState("");
-    const [showingAnswer, setShowingAnswer] = useState(false);
+    const [playerCount, setPlayerCount] = useState(3);
+    const [isHowToOpen, setIsHowToOpen] = useState(false);
+    const router = useRouter();
 
-    const [loadingProblem, setLoadingProblem] = useState(true);
-    const [loadingQuestion, setLoadingQuestion] = useState(false);
-    const [loadingAnswer, setLoadingAnswer] = useState(false);
-    const [error, setError] = useState("");
+    function handleStartGame() {
+        // 選択したプレイヤー人数を保存
+        sessionStorage.setItem("playerCount", String(playerCount));
 
-    useEffect(() => {
-        async function loadProblem() {
-            try {
-                setLoadingProblem(true);
-                setError("");
-
-                const response = await fetch(
-                    `/api/problems/${encodeURIComponent(problemId)}`,
-                    {
-                        cache: "no-store",
-                    },
-                );
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(
-                        data.detail ||
-                        data.error ||
-                        "問題の読み込みに失敗しました。",
-                    );
-                }
-
-                setTitle(data.title);
-                setProblem(data.question);
-            } catch (caughtError) {
-                console.error("問題読み込みエラー:", caughtError);
-
-                setError(
-                    caughtError instanceof Error
-                        ? caughtError.message
-                        : "問題の読み込みに失敗しました。",
-                );
-            } finally {
-                setLoadingProblem(false);
-            }
-        }
-
-        loadProblem();
-    }, []);
-
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-
-        const trimmedQuestion = question.trim();
-
-        if (!trimmedQuestion) {
-            setError("質問を入力してください。");
-            return;
-        }
-
-        try {
-            setLoadingQuestion(true);
-            setError("");
-
-            const response = await fetch("/api/ask", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    problemId,
-                    question: trimmedQuestion,
-                }),
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "AIとの通信に失敗しました。",
-                );
-            }
-
-            setHistory((currentHistory) => [
-                ...currentHistory,
-                {
-                    question: trimmedQuestion,
-                    answer: data.answer,
-                },
-            ]);
-
-            setQuestion("");
-        } catch (caughtError) {
-            console.error("質問処理エラー:", caughtError);
-
-            setError(
-                caughtError instanceof Error
-                    ? caughtError.message
-                    : "AIとの通信に失敗しました。",
-            );
-        } finally {
-            setLoadingQuestion(false);
-        }
-    }
-
-    async function handleShowAnswer() {
-        try {
-            setLoadingAnswer(true);
-            setError("");
-
-            const response = await fetch(
-                `/api/problems/${problemId}/answer`,
-                {
-                    cache: "no-store",
-                },
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "答えの取得に失敗しました。",
-                );
-            }
-
-            setAnswer(data.answer);
-            setShowingAnswer(true);
-        } catch (caughtError) {
-            console.error("答え取得エラー:", caughtError);
-
-            setError(
-                caughtError instanceof Error
-                    ? caughtError.message
-                    : "答えの取得に失敗しました。",
-            );
-        } finally {
-            setLoadingAnswer(false);
-        }
-    }
-
-    function handleNewGame() {
-        setQuestion("");
-        setHistory([]);
-        setAnswer("");
-        setShowingAnswer(false);
-        setError("");
+        // ゲーム画面へ移動
+        router.push("/game");
     }
 
     return (
-        <main className="page">
-            <section className="game-container">
-                <header className="header">
-                    <div>
-                        <p className="eyebrow">YES / NO MYSTERY</p>
+        <main className="page home-page">
+            {/* 右上の「遊び方」ボタン */}
+            <button
+                className="howto-button"
+                type="button"
+                onClick={() => setIsHowToOpen(true)}
+            >
+                遊び方
+            </button>
 
-                        <h1>ウミガメのスープ</h1>
+            {/* 中央のメインエリア */}
+            <section className="home-center">
+                <p className="eyebrow">TURTLE DISCUSSION</p>
 
-                        <p className="subtitle">
-                            AIゲームマスターに質問して、謎を解き明かそう
-                        </p>
-                    </div>
+                <h1 className="home-title">TURTLE DISCUSSION</h1>
 
-                    <div className="header-icon">?</div>
-                </header>
+                <p className="subtitle">
+                    みんなで話し合い、謎を解き明かそう
+                </p>
 
-                <section className="problem-card">
-                    <div className="section-heading">
-                        <span className="section-number">01</span>
-                        <h2>{loadingProblem ? "読み込み中..." : title}</h2>
-                    </div>
+                <div className="player-select">
+                    <label className="player-label" htmlFor="playerCount">
+                        プレイヤー人数
+                    </label>
 
-                    <div className="problem-text">
-                        {loadingProblem
-                            ? "問題を読み込んでいます..."
-                            : problem}
-                    </div>
-                </section>
-
-                <section className="question-card">
-                    <div className="section-heading">
-                        <span className="section-number">02</span>
-                        <h2>質問する</h2>
-                    </div>
-
-                    <form onSubmit={handleSubmit}>
-                        <div className="question-row">
-                            <input
-                                className="question-input"
-                                type="text"
-                                value={question}
-                                onChange={(event) =>
-                                    setQuestion(event.target.value)
-                                }
-                                placeholder="質問を入力してください"
-                                disabled={
-                                    loadingProblem ||
-                                    loadingQuestion ||
-                                    showingAnswer
-                                }
-                            />
-
-                            <button
-                                className="ask-button"
-                                type="submit"
-                                disabled={
-                                    loadingProblem ||
-                                    loadingQuestion ||
-                                    showingAnswer
-                                }
-                            >
-                                {loadingQuestion ? "確認中..." : "質問する"}
-                            </button>
-                        </div>
-                    </form>
-
-                    {error && <p className="error-message">{error}</p>}
-
-                    <div className="answer-guide">
-                        回答：
-                        <span className="guide-item yes">はい</span>
-                        <span className="guide-item no">いいえ</span>
-                        <span className="guide-item other">
-                            関係ありません
-                        </span>
-                    </div>
-                </section>
-
-                <section className="history-card">
-                    <div className="section-heading history-heading">
-                        <div className="heading-title">
-                            <span className="section-number">03</span>
-                            <h2>質問履歴</h2>
-                        </div>
-
-                        <span className="question-count">
-                            {history.length} QUESTIONS
-                        </span>
-                    </div>
-
-                    {history.length === 0 ? (
-                        <div className="empty-history">
-                            <div className="empty-icon">?</div>
-                            <p>まだ質問がありません</p>
-                            <span>問題について質問してみましょう</span>
-                        </div>
-                    ) : (
-                        <div className="history-list">
-                            {history.map((item, index) => (
-                                <div
-                                    className="history-item"
-                                    key={`${item.question}-${index}`}
-                                >
-                                    <div className="history-index">
-                                        {String(index + 1).padStart(2, "0")}
-                                    </div>
-
-                                    <div className="history-content">
-                                        <p className="history-question">
-                                            {item.question}
-                                        </p>
-
-                                        <p className="history-answer">
-                                            {item.answer}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
-
-                <section className="answer-section">
-                    {!showingAnswer ? (
-                        <button
-                            className="show-answer-button"
-                            type="button"
-                            onClick={handleShowAnswer}
-                            disabled={
-                                loadingProblem ||
-                                loadingAnswer ||
-                                history.length === 0
-                            }
-                        >
-                            {loadingAnswer ? "答えを取得中..." : "答えを見る"}
-                        </button>
-                    ) : (
-                        <div className="answer-box">
-                            <div className="section-heading">
-                                <span className="section-number">04</span>
-                                <h2>真相</h2>
-                            </div>
-
-                            <p>{answer}</p>
-                        </div>
-                    )}
-                </section>
-
-                <div className="action-area">
-                    <button
-                        className="secondary-button"
-                        type="button"
-                        onClick={handleNewGame}
+                    <select
+                        id="playerCount"
+                        className="question-input player-input"
+                        value={playerCount}
+                        onChange={(event) =>
+                            setPlayerCount(Number(event.target.value))
+                        }
                     >
-                        ↻ 新しいゲーム
+                        {[2, 3, 4, 5, 6, 7, 8].map((count) => (
+                            <option key={count} value={count}>
+                                {count}人
+                            </option>
+                        ))}
+                    </select>
+
+                    <button
+                        className="ask-button start-button"
+                        type="button"
+                        onClick={handleStartGame}
+                    >
+                        ゲーム開始
                     </button>
                 </div>
             </section>
+
+            {/* 「遊び方」モーダル */}
+            {isHowToOpen && (
+                <div
+                    className="modal-overlay"
+                    onClick={() => setIsHowToOpen(false)}
+                >
+                    <div
+                        className="modal-content"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="howto-title"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <div className="modal-header">
+                            <h2 id="howto-title">遊び方</h2>
+                            <button
+                                className="modal-close"
+                                type="button"
+                                onClick={() => setIsHowToOpen(false)}
+                                aria-label="閉じる"
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        <section className="problem-card">
+                            <div className="section-heading">
+                                <span className="section-number">01</span>
+                                <h2>ゲームについて</h2>
+                            </div>
+
+                            <div className="problem-text">
+                                AIゲームマスターに質問しながら、
+                                不思議な問題の真相を推理するゲームです。
+                                みんなで意見を出し合い、答えを見つけましょう。
+                            </div>
+                        </section>
+
+                        <section className="history-card">
+                            <div className="section-heading">
+                                <span className="section-number">02</span>
+                                <h2>ゲームの流れ</h2>
+                            </div>
+
+                            <div className="history-list">
+                                <div className="history-item">
+                                    <div className="history-index">01</div>
+                                    <div className="history-content">
+                                        <p className="history-question">
+                                            問題文を確認する
+                                        </p>
+                                        <p className="history-answer">
+                                            みんなで問題の内容を読みます。
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="history-item">
+                                    <div className="history-index">02</div>
+                                    <div className="history-content">
+                                        <p className="history-question">
+                                            AIに質問する
+                                        </p>
+                                        <p className="history-answer">
+                                            質問への「はい」「いいえ」などの回答を手掛かりに推理します。
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="history-item">
+                                    <div className="history-index">03</div>
+                                    <div className="history-content">
+                                        <p className="history-question">
+                                            結果を確認する
+                                        </p>
+                                        <p className="history-answer">
+                                            問題の真相と、スキル評価のデモ画面を確認します。
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            )}
         </main>
     );
 }

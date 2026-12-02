@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root {
     --background: #f5f1e8;
     --surface: #fffdf8;
@@ -362,4 +364,463 @@ h1 {
         align-items: flex-start;
         flex-direction: column;
     }
+}
+
+
+/* ホーム画面全体 */
+.home-page {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 中央のメインエリア */
+.home-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(420px, 100%);
+    text-align: center;
+}
+
+.home-title {
+    margin-bottom: 14px;
+    font-size: clamp(44px, 10vw, 84px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+/* プレイヤー人数 + ボタン(縦並び) */
+.player-select {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    margin-top: 44px;
+    padding: 28px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    text-align: left;
+}
+
+.player-label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.player-input {
+    width: 100%;
+    flex: none;
+}
+
+.start-button {
+    width: 100%;
+    min-height: 50px;
+    padding: 0 24px;
+}
+
+/* 右上の「遊び方」ボタン */
+.howto-button {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    padding: 10px 20px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 14px;
+    transition:
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.howto-button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* モーダル */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(40, 38, 34, 0.55);
+}
+
+.modal-content {
+    width: min(680px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 28px;
+    border: 1px solid var(--line);
+    background: var(--background);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.modal-close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
+}
+
+.modal-close:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.modal-content .history-card {
+    margin-bottom: 0;
+}
+
+
+/* ===== リザルト画面 ===== */
+
+.result-page {
+    min-height: 100vh;
+    padding: 32px 20px;
+}
+
+.result-container {
+    width: min(100%, 1000px);
+    margin: 0 auto;
+}
+
+.result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+}
+
+.result-header .eyebrow {
+    margin-bottom: 10px;
+}
+
+.result-title {
+    margin: 0;
+    color: var(--text);
+    font-size: clamp(30px, 5vw, 42px);
+    font-weight: 800;
+}
+
+.result-demo-badge {
+    padding: 8px 14px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+.result-summary {
+    margin-bottom: 24px;
+    padding: 28px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.result-section-label,
+.result-small-label {
+    margin: 0 0 10px;
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+}
+
+.result-summary h2 {
+    margin: 0 0 24px;
+    color: var(--text);
+    font-size: 26px;
+}
+
+.result-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.result-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 16px;
+    background: var(--background);
+}
+
+.result-info-item > span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.result-info-item strong {
+    overflow-wrap: anywhere;
+    color: var(--text);
+    font-size: 18px;
+}
+
+.result-card {
+    margin-bottom: 24px;
+    padding: 28px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.result-card > .section-heading {
+    margin-bottom: 20px;
+}
+
+.result-problem,
+.result-answer {
+    padding: 20px;
+    line-height: 1.9;
+}
+
+.result-problem {
+    margin-bottom: 12px;
+    background: var(--background);
+}
+
+.result-answer {
+    border-left: 4px solid var(--green);
+    background: #edf4ef;
+}
+
+.result-problem p:last-child,
+.result-answer p:last-child {
+    margin: 0;
+    color: var(--text);
+}
+
+.result-answer .result-small-label {
+    color: var(--green);
+}
+
+.result-muted {
+    color: var(--muted);
+    line-height: 1.8;
+}
+
+.result-description {
+    margin: 0 0 24px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+.result-player-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.result-player-heading h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: 18px;
+}
+
+.result-player-heading > span {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.result-player-card {
+    margin-top: 16px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.result-player-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.result-player-title h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: 17px;
+}
+
+.result-player-title span {
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.skill-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.skill-item {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #f0dfc9;
+    border-left: 4px solid #f5a13b;
+    background: #fff8ef;
+}
+
+.skill-name-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.skill-name {
+    color: #a85f19;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.skill-score {
+    flex-shrink: 0;
+    color: #a85f19;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.skill-bars {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.skill-bar {
+    height: 9px;
+    border-radius: 2px;
+    background: #f3eadf;
+}
+
+.skill-bar.filled {
+    background: #f5a13b;
+}
+
+.result-actions {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin: 32px 0;
+}
+
+.result-home-button,
+.result-retry-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 24px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.result-footer {
+    margin: 32px 0 8px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .result-page {
+        padding: 20px 12px;
+    }
+
+    .result-summary,
+    .result-card {
+        padding: 20px 16px;
+    }
+
+    .skill-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 440px) {
+    .result-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .skill-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .result-actions {
+        flex-direction: column;
+    }
+
+    .result-actions > * {
+        width: 100%;
+    }
+
+    .result-player-card {
+        padding: 14px;
+    }
+}
+
+.recommended-role {
+    margin: 16px 0 20px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.recommended-role h4 {
+    margin: 6px 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--green);
+}
+
+.recommended-role p:last-child {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
 }
