@@ -3,6 +3,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import ChatLog from "../../components/ChatLog";
+import { startNewGameLog } from "../../game/game-log";
+import { useGameLog } from "../../game/use-game-log";
 
 type Skill = {
     name: string;
@@ -225,6 +228,12 @@ export default function ResultPage() {
         getPlayerCountSnapshot,
         getPlayerCountServerSnapshot
     );
+
+    // ゲーム画面で記録した質問・会話ログ
+    const gameLog = useGameLog();
+    const logCount = gameLog
+        ? gameLog.questions.length + gameLog.conversationLogs.length
+        : 0;
 
     const [problemTitle, setProblemTitle] = useState("");
     const [problem, setProblem] = useState("");
@@ -458,6 +467,28 @@ export default function ResultPage() {
                     ))}
                 </section>
 
+                {/* 会話ログ */}
+                <section className="result-card">
+                    <div className="section-heading history-heading">
+                        <div className="heading-title">
+                            <span className="section-number">03</span>
+                            <h2>会話ログ</h2>
+                        </div>
+
+                        <span className="question-count">
+                            {logCount} LOGS
+                        </span>
+                    </div>
+
+                    <p className="result-description">
+                        {
+                            "ゲーム中の質問とAIの回答、プレイヤー同士の会話を、時系列で表示しています。左の数字は順番、右の時刻はゲーム開始からの経過時間です。"
+                        }
+                    </p>
+
+                    <ChatLog session={gameLog} />
+                </section>
+
                 {/* ボタン */}
                 <div className="result-actions">
                     <Link
@@ -470,6 +501,7 @@ export default function ResultPage() {
                     <Link
                         href="/game"
                         className="ask-button result-retry-button"
+                        onClick={() => startNewGameLog(problemId)}
                     >
                         もう一度遊ぶ
                     </Link>
@@ -482,3 +514,4 @@ export default function ResultPage() {
         </main>
     );
 }
+

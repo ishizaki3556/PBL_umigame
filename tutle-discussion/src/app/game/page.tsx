@@ -3,11 +3,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-
-type HistoryItem = {
-    question: string;
-    answer: string;
-};
+import { appendQuestionLog, ensureGameLog } from "../../game/game-log";
+import { useGameLog } from "../../game/use-game-log";
 
 const problemId = "problem001";
 
@@ -15,11 +12,19 @@ export default function GamePage() {
     const [title, setTitle] = useState("");
     const [problem, setProblem] = useState("");
     const [question, setQuestion] = useState("");
-    const [history, setHistory] = useState<HistoryItem[]>([]);
+
+    // 質問履歴は結果画面へ引き継ぐため、sessionStorageに保存して読み取る
+    const gameLog = useGameLog();
+    const history = gameLog?.questions ?? [];
 
     const [loadingProblem, setLoadingProblem] = useState(true);
     const [loadingQuestion, setLoadingQuestion] = useState(false);
     const [error, setError] = useState("");
+
+    // ゲームログを用意する（再読み込みしても履歴が残る）
+    useEffect(() => {
+        ensureGameLog(problemId);
+    }, []);
 
     // 問題を読み込む
     useEffect(() => {
@@ -94,13 +99,10 @@ export default function GamePage() {
                 );
             }
 
-            setHistory((currentHistory) => [
-                ...currentHistory,
-                {
-                    question: trimmedQuestion,
-                    answer: data.answer,
-                },
-            ]);
+            appendQuestionLog(problemId, {
+                question: trimmedQuestion,
+                answer: data.answer,
+            });
 
             setQuestion("");
         } catch (caughtError) {
@@ -216,7 +218,7 @@ export default function GamePage() {
                             {history.map((item, index) => (
                                 <div
                                     className="history-item"
-                                    key={`${item.question}-${index}`}
+                                    key={`${item.timestamp}-${index}`}
                                 >
                                     <div className="history-index">
                                         {String(index + 1).padStart(2, "0")}

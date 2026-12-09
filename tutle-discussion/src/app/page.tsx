@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { startNewGameLog } from "../game/game-log";
+
+const problemId = "problem001";
 
 export default function Home() {
     const [playerCount, setPlayerCount] = useState(3);
@@ -11,6 +14,9 @@ export default function Home() {
     function handleStartGame() {
         // 選択したプレイヤー人数を保存
         sessionStorage.setItem("playerCount", String(playerCount));
+
+        // 前回のゲームログを消して、新しいログを作る
+        startNewGameLog(problemId);
 
         // ゲーム画面へ移動
         router.push("/game");
