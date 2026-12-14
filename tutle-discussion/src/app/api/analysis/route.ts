@@ -68,11 +68,17 @@ function normalize(raw: Record<string, unknown>, speakers: ReturnType<typeof mak
         reason: String(item.reason ?? ""),
         description: ROLES.find((role) => role.name === item.name)?.description ?? "",
       }));
+    const evaluatedSkills = skills.filter((skill) => skill.score !== null);
+    const individualScore = evaluatedSkills.length
+      ? Math.round((evaluatedSkills.reduce((sum, skill) => sum + (skill.score as number), 0) / evaluatedSkills.length) * 20)
+      : null;
     return {
       speakerId: speaker.speakerId,
       playerName: speaker.playerName,
       summary: String(player?.summary ?? "今回のデータから十分な特徴を抽出できませんでした。"),
       skills,
+      individualScore,
+      evaluatedSkillCount: evaluatedSkills.length,
       recommendedRoles: roles,
       growthAdvice: Array.isArray(player?.growthAdvice) ? player.growthAdvice.map(String).slice(0, 3) : [],
       dataQuality: (() => {
@@ -92,8 +98,23 @@ function normalize(raw: Record<string, unknown>, speakers: ReturnType<typeof mak
       })(),
     };
   });
+  const rawGroupScore = raw.groupScore && typeof raw.groupScore === "object" ? raw.groupScore as Record<string, unknown> : {};
+  const dimensionNames = ["協調性", "議論の活発さ", "議論の発展性", "議論の整理力"];
+  const groupDimensions = dimensionNames.map((name) => {
+    const item = rawGroupScore[name] && typeof rawGroupScore[name] === "object" ? rawGroupScore[name] as Record<string, unknown> : {};
+    const score = item.score === null || item.score === undefined || item.score === "" ? null : Math.round(clamp(item.score, 0, 25));
+    return { name, score, reason: String(item.reason ?? "評価根拠が十分に得られませんでした。") };
+  });
+  const groupScore = {
+    dimensions: groupDimensions,
+    total: groupDimensions.every((item) => item.score !== null)
+      ? groupDimensions.reduce((sum, item) => sum + (item.score as number), 0)
+      : null,
+    evaluatedDimensionCount: groupDimensions.filter((item) => item.score !== null).length,
+  };
   return {
     model: process.env.OPENAI_MODEL || "gpt-6.2-astra",
+    groupScore,
     players,
     overallNotes: Array.isArray(raw.overallNotes) ? raw.overallNotes.map(String).slice(0, 5) : [],
     disclaimer: "これは1回のゲーム中の行動に基づく振り返りであり、本人の性格や恒常的な能力を断定するものではありません。",
@@ -124,9 +145,12 @@ export async function POST(request: NextRequest) {
       .filter((row) => row.text);
 
     const evaluation = {
-      task: "ウミガメのスープのグループ会話を分析し、各プレイヤーの社会人基礎力12項目とおすすめロールを評価する。",
+      task: "ウミガメのスープのグループ会話を分析し、グループ全体のスコア、各プレイヤーの社会人基礎力12項目とおすすめロールを評価する。",
       rules: [
         "今回のゲーム中に観察できる行動だけを評価し、性格や普段の能力を断定しない。",
+        "グループスコアは協調性・議論の活発さ・議論の発展性・議論の整理力の4項目を各0〜25点で評価する。各項目は独立して採点し、合計100点。会話内容と会話指標の両方を参照し、発話量だけを活発さや協調性の高さとみなさない。",
+        "グループスコアは個人の能力評価ではなく、今回のグループの話し合いの進め方を評価する。十分なデータがない項目はscore:nullとし、合計点も4項目すべて評価できた場合だけ算出できるようにする。",
+        "グループ評価の理由は、具体的な会話の特徴やExcel指標に基づいて簡潔に説明する。根拠がない数値や行動を作らない。",
         "発言時間や発言回数が多いだけで高得点にしない。短い発言でも有効な質問、他者の意見の発展、論理的な指摘を評価する。",
         "話者IDに紐づいた発言だけを個人の根拠にする。話者不明の発言を誰かに帰属させない。",
         "根拠発言を短く正確に引用し、元データに存在する開始秒を使う。引用や時刻を創作しない。",
@@ -144,6 +168,12 @@ export async function POST(request: NextRequest) {
       conversationMetrics,
       transcript,
       outputShape: {
+        groupScore: {
+          "協調性": { score: "0〜25またはnull", reason: "根拠" },
+          "議論の活発さ": { score: "0〜25またはnull", reason: "根拠" },
+          "議論の発展性": { score: "0〜25またはnull", reason: "根拠" },
+          "議論の整理力": { score: "0〜25またはnull", reason: "根拠" },
+        },
         overallNotes: ["グループ全体へのメモ最大5件"],
         players: [{ speakerId: "入力にあるSpeaker ID", summary: "今回の行動要約", skills: [{ name: "項目名", score: "1〜5またはnull", status: "evaluatedまたはinsufficient", reason: "評価理由", evidence: [{ quote: "実際の発言", startSec: "開始秒またはnull" }], confidence: "high/medium/low" }], recommendedRoles: [{ name: "定義済みロール", score: "0〜100", reason: "根拠" }], growthAdvice: ["次回試せる行動最大3件"] }],
       },
