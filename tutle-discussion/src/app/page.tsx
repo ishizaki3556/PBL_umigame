@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { startNewGameLog } from "../game/game-log";
@@ -70,6 +72,9 @@ export default function Home() {
                     >
                         ゲーム開始
                     </button>
+                    <Link href="/analysis" className="mt-2 block text-center text-sm font-semibold text-teal-700 underline underline-offset-4">
+                        プレイヤー分析（Excelインポート）
+                    </Link>
                 </div>
             </section>
 
