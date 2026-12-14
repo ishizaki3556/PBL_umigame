@@ -49,7 +49,7 @@ export function makeSpeakerMetrics(sheets: Record<string, ExcelRow[]>, speakerId
       startSec: numeric(row["begin[sec]"] ?? row.begin ?? row.start),
       endSec: numeric(row["end[sec]"] ?? row.end),
       text: String(row.text ?? "").trim(),
-    })).filter((row) => row.text).slice(0, 100);
+    })).filter((row) => row.text);
     return {
       speakerId,
       playerName: mapping[speakerId] || speakerId,
