@@ -111,8 +111,7 @@ export async function POST(request: NextRequest) {
       .filter(([name]) => /asr/i.test(name))
       .flatMap(([, rows]) => rows)
       .map((row) => ({ startSec: row["begin[sec]"] ?? row.begin ?? null, endSec: row["end[sec]"] ?? row.end ?? null, speaker: row.actor ?? null, text: String(row.text ?? "").trim() }))
-      .filter((row) => row.text)
-      .slice(0, 240);
+      .filter((row) => row.text);
 
     const evaluation = {
       task: "ウミガメのスープのグループ会話を分析し、各プレイヤーの社会人基礎力12項目とおすすめロールを評価する。",
