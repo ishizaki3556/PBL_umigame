@@ -824,3 +824,51 @@ h1 {
     color: var(--muted);
     font-size: 0.9rem;
 }
+/* ---------- 会話ログ（結果画面） ---------- */
+
+.history-item--conversation {
+    border-left-color: var(--blue);
+}
+
+.log-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.log-kind {
+    padding: 1px 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+.log-time {
+    font-variant-numeric: tabular-nums;
+}
+
+.log-conversation-text {
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.log-answer {
+    font-weight: 700;
+}
+
+.log-answer.yes {
+    color: var(--green);
+}
+
+.log-answer.no {
+    color: var(--accent);
+}
+
+.log-answer.other {
+    color: var(--blue);
+}

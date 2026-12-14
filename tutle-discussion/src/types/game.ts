@@ -2,14 +2,14 @@ import { Player } from "./player";
 import { Problem } from "./problem";
 
 export type QuestionLog = {
-    playerId: string;
+    playerId?: string;
     question: string;
     answer: string;
     timestamp: number;
 };
 
 export type ConversationLog = {
-    playerId: string;
+    playerId?: string;
     text: string;
     timestamp: number;
 };
