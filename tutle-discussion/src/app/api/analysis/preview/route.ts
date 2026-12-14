@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseWorkbook } from "../../../../lib/analysis/excel";
 
-export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   try {
