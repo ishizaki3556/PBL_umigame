@@ -75,11 +75,21 @@ function normalize(raw: Record<string, unknown>, speakers: ReturnType<typeof mak
       skills,
       recommendedRoles: roles,
       growthAdvice: Array.isArray(player?.growthAdvice) ? player.growthAdvice.map(String).slice(0, 3) : [],
-      dataQuality: {
-        asrSegmentCount: speaker.asrSegmentCount,
-        totalDurationMsec: speaker.totalDurationMsec,
-        warning: speaker.asrSegmentCount < 3 ? "話者に紐づく文字起こしが少ないため、発言内容に基づく評価は参考値です。" : null,
-      },
+      dataQuality: (() => {
+        const durationMsec = Number(speaker.totalDurationMsec) || 0;
+        const hasDurationMismatch = durationMsec >= 10000 && speaker.asrSegmentCount < 3;
+        const isSparse = speaker.asrSegmentCount < 3;
+        return {
+          asrSegmentCount: speaker.asrSegmentCount,
+          totalDurationMsec: durationMsec,
+          status: hasDurationMismatch ? "check" : isSparse ? "sparse" : "ok",
+          warning: hasDurationMismatch
+            ? "Hylableの発話時間集計値に対してASRの話者割当が少ないため、話者認識または文字起こしの不整合の可能性があります。音声や元データで確認してください。"
+            : isSparse
+              ? "話者に紐づく文字起こしが少ないため、発言内容に基づく評価は参考値です。"
+              : null,
+        };
+      })(),
     };
   });
   return {
@@ -120,9 +130,9 @@ export async function POST(request: NextRequest) {
         "発言時間や発言回数が多いだけで高得点にしない。短い発言でも有効な質問、他者の意見の発展、論理的な指摘を評価する。",
         "話者IDに紐づいた発言だけを個人の根拠にする。話者不明の発言を誰かに帰属させない。",
         "根拠発言を短く正確に引用し、元データに存在する開始秒を使う。引用や時刻を創作しない。",
-        "根拠不足は score:null、status:insufficient とする。1〜5点は行動の観察度で、3点を標準とする。",
+        "根拠不足は score:null、status:insufficient とする。証拠が少ないことを1点に置き換えない。1〜5点は今回の会話で観察できた行動の強さを表す。1点=該当行動がほぼ確認できない、2点=限定的または曖昧に確認できる、3点=明確に確認できる、4点=複数回または効果的に確認できる、5点=特に顕著で議論への貢献が明確。評価対象の行動を観察できない場合は点数を付けずnullにする。",
         "規律性、ストレスコントロール力、計画力など直接観察しにくい項目は慎重に扱う。",
-        "おすすめロールは重複可。チーム内で役割を無理に一人ずつ割り当てない。スコアは確率ではなく適性指標。",
+        "おすすめロールは重複可。チーム内で役割を無理に一人ずつ割り当てない。根拠が薄いロールは返さず、最大3件まで根拠の強い順に返す。ロールスコア0〜100は今回の会話で観察できた行動との相対的な適合度を示す参考指標であり、確率・百分率・本人の絶対的な能力評価ではない。",
       ],
       skills: {
         "前に踏み出す力": { "主体性": "自分から考え、発言や行動を始める", "働きかけ力": "他者に質問・提案し、参加や協力を促す", "実行力": "仮説を具体的な質問や検証に移す" },
