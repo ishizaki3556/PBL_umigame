@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { makeConversationMetrics, makeSpeakerMetrics, parseWorkbook } from "../../../lib/analysis/excel";
 
-export const runtime = "nodejs";
 export const maxDuration = 120;
 
 const ROLES = [
