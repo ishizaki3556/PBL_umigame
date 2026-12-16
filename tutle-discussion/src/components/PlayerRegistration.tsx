@@ -42,9 +42,9 @@ export default function PlayerRegistration() {
 
         const params = new URLSearchParams();
         trimmedNames.forEach((name, index) => {
-            params.set(\`player\${index + 1}\`, name);
+            params.set("player" + (index + 1), name);
         });
-        router.push(\`/game?\${params.toString()}\`);
+        router.push("/game?" + params.toString());
     };
 
     return (
@@ -61,20 +61,20 @@ export default function PlayerRegistration() {
                 <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
                     <form onSubmit={handleSubmit} className="space-y-5">
                         {names.map((name, index) => (
-                            <div key={\`player-\${index}\`}>
+                            <div key={"player-" + index}>
                                 <label
-                                    htmlFor={\`player-\${index}\`}
+                                    htmlFor={"player-" + index}
                                     className="mb-2 block text-sm font-semibold text-slate-700"
                                 >
                                     プレイヤー {index + 1}
                                 </label>
                                 <input
-                                    id={\`player-\${index}\`}
+                                    id={"player-" + index}
                                     type="text"
                                     value={name}
                                     onChange={(event) => updateName(index, event.target.value)}
                                     maxLength={20}
-                                    placeholder={\`プレイヤー\${index + 1}の名前\`}
+                                    placeholder={"プレイヤー" + (index + 1) + "の名前"}
                                     className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
                                 />
                             </div>
