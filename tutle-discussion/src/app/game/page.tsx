@@ -1,4 +1,3 @@
-
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -28,7 +27,7 @@ export default function GamePage() {
                 setLoadingProblem(true);
                 setError("");
                 const response = await fetch(
-                    \`/api/problems/\${encodeURIComponent(problemId)}\`,
+                    "/api/problems/" + encodeURIComponent(problemId),
                     { cache: "no-store" }
                 );
                 const data = await response.json();
@@ -162,7 +161,7 @@ export default function GamePage() {
                             {history.map((item, index) => (
                                 <div
                                     className="flex gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4"
-                                    key={\`\${item.timestamp}-\${index}\`}
+                                    key={String(item.timestamp) + "-" + index}
                                 >
                                     <div className="text-xs font-bold text-teal-700">
                                         {String(index + 1).padStart(2, "0")}
