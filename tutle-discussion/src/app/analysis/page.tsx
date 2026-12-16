@@ -7,6 +7,7 @@ type Preview = { fileName: string; speakerIds: string[]; sheetNames: string[]; t
 type Skill = { name: string; score: number | null; reason: string; confidence: string; evidence: { quote: string; startSec: number | null }[] };
 type Player = {
   speakerId: string; playerName: string; summary: string; skills: Skill[];
+  individualScore: number | null; evaluatedSkillCount: number;
   recommendedRoles: { name: string; score: number; reason: string; description: string }[];
   growthAdvice: string[];
   dataQuality: { asrSegmentCount: number; totalDurationMsec: number; status: "ok" | "sparse" | "check"; warning: string | null };
